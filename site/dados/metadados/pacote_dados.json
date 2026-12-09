@@ -5,5 +5,25 @@
   "linhas_continuidade": 672,
   "linhas_inclusao_tarifaria": 672,
   "linhas_dependencia_tarifaria": 672,
-  "linhas_indicadores_municipais": 3360
+  "linhas_indicadores_municipais": 3360,
+  "aptidao_d2_d3": {
+    "versao": "2026-12-09_v01",
+    "mapas": 6,
+    "linhas_municipios": 1344,
+    "linhas_territorios": 72,
+    "zeros_municipios": 910,
+    "zeros_territorios": 16,
+    "fontes": [
+      {
+        "nivel": "municipios",
+        "arquivo": "PEEPI_C5_Aptidao_D2_D3_Municipios.xlsx",
+        "sha256": "9dda40dedb693be7f13a374d8f5cbc6f9a3fdd791555c75b1e683c399f86a717"
+      },
+      {
+        "nivel": "territorios",
+        "arquivo": "PEEPI_C5_Aptidao_D2_D3_Territorios.xlsx",
+        "sha256": "67272fa641c029dee9dad9eeb41f6f7b3d9956738202f36709c1cff8b7e7d6dd"
+      }
+    ]
+  }
 }

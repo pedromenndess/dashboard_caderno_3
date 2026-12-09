@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSAO_FRONTEND = "20261117-02";
+const VERSAO_FRONTEND = "20261209-02";
 
 const CORES = {
   azul: "#366091",
@@ -12,6 +12,17 @@ const CORES = {
   cinza: "#6d7d8c",
   linha: "#d8e1e9",
   texto: "#17324a",
+};
+
+const CORES_QUADRANTES_APTIDAO = {
+  "Atração imediata": "#72a98a",
+  "Prioridade estratégica": "#d6a34b",
+  "Prioridade social": "#c77c6f",
+  "Baixa prioridade relativa": "#899daf",
+};
+
+const NOMES_MAPAS_APTIDAO = {
+  "AG-A": "Agroindústria de base agrícola",
 };
 
 const CONFIG_PLOTLY = {
@@ -52,6 +63,9 @@ const estado = {
   territoriosAtivos: false,
   territorioSelecionado: null,
   avisoComparacao: "",
+  nivelAptidao: "territorios",
+  mapaAptidao: null,
+  territorioAptidao: null,
 };
 
 const dados = {};
@@ -70,6 +84,7 @@ async function iniciar() {
       territorios,
       gerais,
       pacote,
+      aptidao,
     ] = await Promise.all([
       carregarJson("dados/municipios.json"),
       carregarJson("dados/ivel/ivel_municipal_2025.json"),
@@ -80,6 +95,7 @@ async function iniciar() {
       carregarJson("dados/geografia/territorios_desenvolvimento_pi.geojson"),
       carregarJson("dados/indicadores_gerais.json"),
       carregarJson("dados/metadados/pacote_dados.json"),
+      carregarJson("dados/aptidao/aptidao_d2_d3.json"),
     ]);
 
     Object.assign(dados, {
@@ -92,6 +108,7 @@ async function iniciar() {
       territorios,
       gerais,
       pacote,
+      aptidao,
     });
 
     dados.municipiosPorCodigo = new Map(municipios.map((item) => [item.codigo_ibge, item]));
@@ -102,6 +119,8 @@ async function iniciar() {
     dados.territoriosOrdenados = [...new Set(
       municipios.map((item) => item.territorio_desenvolvimento).filter(Boolean),
     )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    estado.mapaAptidao = aptidao.mapas[0] ?? null;
+    prepararSeletoresAptidao();
 
     aplicarParametrosUrl();
 
@@ -109,6 +128,7 @@ async function iniciar() {
     document.getElementById("filtro-ano").value = String(estado.ano);
     atualizarCampoMunicipio();
     atualizarCampoTerritorio();
+    sincronizarSeletoresAptidao();
     ativarAba(estado.aba);
   } catch (erro) {
     console.error(erro);
@@ -126,7 +146,18 @@ function aplicarParametrosUrl() {
   if ([2023, 2024, 2025].includes(ano)) estado.ano = ano;
 
   const aba = parametros.get("aba");
-  if (["geral", "qualidade", "tarifa", "ivel"].includes(aba)) estado.aba = aba;
+  if (["geral", "qualidade", "tarifa", "ivel", "aptidao"].includes(aba)) estado.aba = aba;
+
+  const nivelAptidao = parametros.get("nivel");
+  if (["municipios", "territorios"].includes(nivelAptidao)) {
+    estado.nivelAptidao = nivelAptidao;
+  }
+  const mapaAptidao = parametros.get("mapa");
+  if (dados.aptidao.mapas.includes(mapaAptidao)) estado.mapaAptidao = mapaAptidao;
+  const territorioAptidao = dados.territoriosOrdenados.find(
+    (item) => normalizarBusca(item) === normalizarBusca(parametros.get("territorio_aptidao") || ""),
+  );
+  if (territorioAptidao) estado.territorioAptidao = territorioAptidao;
 
   const nomeMunicipio = normalizarBusca(parametros.get("municipio") || "");
   if (nomeMunicipio && !["todos", "todos os municipios"].includes(nomeMunicipio)) {
@@ -170,6 +201,35 @@ async function carregarJson(caminho) {
     throw new Error(`${caminho} (${resposta.status})`);
   }
   return resposta.json();
+}
+
+function prepararSeletoresAptidao() {
+  const seletorMapa = document.getElementById("aptidao-mapa");
+  seletorMapa.replaceChildren(...dados.aptidao.mapas.map((mapa) => {
+    const opcao = document.createElement("option");
+    opcao.value = mapa;
+    opcao.textContent = mapa;
+    return opcao;
+  }));
+
+  const seletorTerritorio = document.getElementById("aptidao-territorio");
+  const opcoes = dados.territoriosOrdenados.map((territorio) => {
+    const opcao = document.createElement("option");
+    opcao.value = territorio;
+    opcao.textContent = territorio;
+    return opcao;
+  });
+  seletorTerritorio.replaceChildren(...opcoes);
+  estado.territorioAptidao ??= dados.territoriosOrdenados[0] ?? null;
+}
+
+function sincronizarSeletoresAptidao() {
+  document.getElementById("aptidao-nivel").value = estado.nivelAptidao;
+  document.getElementById("aptidao-mapa").value = estado.mapaAptidao;
+  document.getElementById("aptidao-territorio").value = estado.territorioAptidao;
+  document.getElementById("campo-aptidao-territorio").hidden = (
+    estado.nivelAptidao !== "municipios"
+  );
 }
 
 function configurarEventos() {
@@ -256,6 +316,22 @@ function configurarEventos() {
     renderizarTarifa();
   });
 
+  document.getElementById("aptidao-nivel").addEventListener("change", (evento) => {
+    estado.nivelAptidao = evento.target.value;
+    sincronizarSeletoresAptidao();
+    atualizarResumoSelecao();
+    renderizarAptidao();
+  });
+  document.getElementById("aptidao-mapa").addEventListener("change", (evento) => {
+    estado.mapaAptidao = evento.target.value;
+    atualizarResumoSelecao();
+    renderizarAptidao();
+  });
+  document.getElementById("aptidao-territorio").addEventListener("change", (evento) => {
+    estado.territorioAptidao = evento.target.value || null;
+    renderizarAptidao();
+  });
+
   document.getElementById("ordem-ranking-qualidade").addEventListener("change", (evento) => {
     estado.ordemQualidade = evento.target.value;
     renderizarQualidade();
@@ -304,11 +380,14 @@ function ativarAba(nome) {
 function atualizarVisibilidadeFiltros() {
   const visaoGeral = estado.aba === "geral";
   const visaoIvel = estado.aba === "ivel";
-  document.getElementById("campo-municipio").hidden = visaoGeral;
+  const visaoAptidao = estado.aba === "aptidao";
+  document.getElementById("campo-ano").hidden = visaoAptidao;
+  document.getElementById("campo-municipio").hidden = visaoGeral || visaoAptidao;
   document.getElementById("campo-territorio").hidden = !visaoIvel;
   const filtros = document.querySelector(".filtros");
   filtros.classList.toggle("filtros--geral", visaoGeral);
   filtros.classList.toggle("filtros--ivel", visaoIvel);
+  filtros.classList.toggle("filtros--aptidao", visaoAptidao);
 }
 
 function renderizarAbaAtual() {
@@ -318,6 +397,7 @@ function renderizarAbaAtual() {
     qualidade: renderizarQualidade,
     tarifa: renderizarTarifa,
     ivel: renderizarIvel,
+    aptidao: renderizarAptidao,
   };
   renderizadores[estado.aba]();
 }
@@ -561,6 +641,11 @@ function atualizarCampoMunicipio() {
 }
 
 function atualizarResumoSelecao() {
+  if (estado.aba === "aptidao") {
+    const nivel = estado.nivelAptidao === "municipios" ? "Municípios" : "Territórios";
+    document.getElementById("resumo-selecao").textContent = `${nivel} · ${estado.mapaAptidao}`;
+    return;
+  }
   const municipio = dados.municipiosPorCodigo.get(estado.codigoMunicipio);
   const recorte = estado.aba === "geral"
     ? "Piauí"
@@ -1266,6 +1351,161 @@ function renderizarIvel() {
     fonteMunicipios: 12,
   });
 
+}
+
+function renderizarAptidao() {
+  const nivel = estado.nivelAptidao;
+  const municipais = nivel === "municipios";
+  const todosDoMapa = dados.aptidao[nivel].filter(
+    (item) => item.mapa === estado.mapaAptidao,
+  );
+  const registros = municipais
+    ? todosDoMapa.filter(
+      (item) => item.territorio_desenvolvimento === estado.territorioAptidao,
+    )
+    : todosDoMapa;
+  const corte = dados.aptidao.cortes[nivel].find(
+    (item) => item.mapa === estado.mapaAptidao,
+  );
+  const ordemQuadrantes = Object.keys(CORES_QUADRANTES_APTIDAO);
+  const traces = ordemQuadrantes.map((quadrante) => {
+    const pontos = registros.filter((item) => item.quadrante_area_alta === quadrante);
+    return {
+      type: "scatter",
+      mode: "markers",
+      name: quadrante,
+      x: pontos.map((item) => Number(item.d2_d3)),
+      y: pontos.map((item) => Number(item.area_alta_pct)),
+      customdata: pontos.map((item) => [
+        municipais ? item.municipio : item.territorio_desenvolvimento,
+        item.territorio_desenvolvimento,
+        numero(item.d2_d3, 2),
+        numero(item.area_alta_km2, 2),
+        percentual(item.area_alta_pct, 2),
+      ]),
+      marker: {
+        color: CORES_QUADRANTES_APTIDAO[quadrante],
+        line: { color: "#ffffff", width: 0.8 },
+        opacity: 0.84,
+        size: municipais ? 9 : 12,
+      },
+      hovertemplate: [
+        "<b>%{customdata[0]}</b>",
+        "Território: %{customdata[1]}",
+        "IVEL: %{customdata[2]}",
+        "Área de alta aptidão: %{customdata[3]} km²",
+        "Área de alta aptidão: %{customdata[4]}",
+        "<extra>%{fullData.name}</extra>",
+      ].join("<br>"),
+    };
+  }).filter((trace) => trace.x.length);
+
+  const nomeMapa = NOMES_MAPAS_APTIDAO[estado.mapaAptidao];
+  document.getElementById("aptidao-titulo-grafico").textContent = nomeMapa
+    ? `${estado.mapaAptidao} | ${nomeMapa}`
+    : estado.mapaAptidao;
+  const rotuloUnidades = municipais ? "municípios" : "territórios";
+  document.getElementById("aptidao-resumo").textContent = (
+    municipais
+      ? `${registros.length} ${rotuloUnidades} · ${estado.territorioAptidao}`
+      : `${registros.length} ${rotuloUnidades}`
+  );
+  document.getElementById("aptidao-nota-cortes").textContent = municipais
+    ? "Os cortes são os da visão municipal completa e permanecem fixos ao filtrar um território."
+    : "Os cortes são os da visão territorial completa para o mapa selecionado.";
+
+  const valoresX = todosDoMapa.map((item) => Number(item.d2_d3));
+  const valoresY = todosDoMapa.map((item) => Number(item.area_alta_pct));
+  const minimoX = Math.max(0, Math.floor((Math.min(...valoresX) - 4) / 4) * 4);
+  const maximoX = Math.min(100, Math.ceil((Math.max(...valoresX) + 4) / 4) * 4);
+  const maximoY = Math.max(6, Math.ceil(Math.max(...valoresY) / 6) * 6);
+
+  Plotly.react(
+    "grafico-aptidao",
+    traces,
+    layoutBase({
+      margin: { l: 66, r: 28, t: 30, b: 58 },
+      showlegend: false,
+      xaxis: {
+        ...eixoBasico("IVEL"),
+        showgrid: true,
+        gridcolor: "#e7edf2",
+        range: [minimoX, maximoX],
+      },
+      yaxis: {
+        ...eixoBasico("Aptidão (%)"),
+        showgrid: true,
+        gridcolor: "#e7edf2",
+        range: [-maximoY * 0.035, maximoY],
+        ticksuffix: "%",
+      },
+      shapes: [
+        {
+          type: "rect",
+          x0: minimoX,
+          x1: Number(corte.corte_d2_d3),
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          fillcolor: "#dfeee3",
+          line: { width: 0 },
+          layer: "below",
+        },
+        {
+          type: "rect",
+          x0: Number(corte.corte_d2_d3),
+          x1: maximoX,
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          fillcolor: "#fff0cf",
+          line: { width: 0 },
+          layer: "below",
+        },
+        {
+          type: "line",
+          x0: Number(corte.corte_d2_d3),
+          x1: Number(corte.corte_d2_d3),
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          line: { color: CORES.azulEscuro, width: 2, dash: "dash" },
+        },
+        {
+          type: "line",
+          x0: 0,
+          x1: 1,
+          xref: "paper",
+          y0: Number(corte.corte_area_alta_pct),
+          y1: Number(corte.corte_area_alta_pct),
+          line: { color: CORES.vermelho, width: 2, dash: "dash" },
+        },
+      ],
+      annotations: [
+        {
+          x: Number(corte.corte_d2_d3),
+          y: 1.04,
+          xref: "x",
+          yref: "paper",
+          text: `Corte IVEL: ${numero(corte.corte_d2_d3, 2)}`,
+          showarrow: false,
+          font: { color: CORES.azulEscuro, size: 10 },
+        },
+        {
+          x: 1,
+          y: Number(corte.corte_area_alta_pct),
+          xref: "paper",
+          yref: "y",
+          text: `Corte de área: ${percentual(corte.corte_area_alta_pct, 2)}`,
+          showarrow: false,
+          xanchor: "right",
+          yshift: 12,
+          font: { color: CORES.vermelho, size: 10 },
+        },
+      ],
+    }),
+    CONFIG_PLOTLY,
+  );
 }
 
 function atualizarDetalheRenda(registroAtual = null) {

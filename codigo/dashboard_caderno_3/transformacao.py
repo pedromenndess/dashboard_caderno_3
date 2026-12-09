@@ -10,6 +10,7 @@ from typing import Any
 
 import pandas as pd
 
+from dashboard_caderno_3.aptidao import preparar_aptidao_d2_d3
 from dashboard_caderno_3.config import RAIZ_PROJETO, carregar_configuracao, versao_dados
 from dashboard_caderno_3.util import (
     escrever_json,
@@ -571,6 +572,7 @@ def transformar_dados(caminho_config: Path | None = None) -> dict[str, Any]:
     """Gera tabelas canônicas e arquivos JSON próprios do dashboard."""
     configuracao = carregar_configuracao(caminho_config)
     versao = versao_dados(configuracao)
+    aptidao = preparar_aptidao_d2_d3(configuracao)
 
     ivel = _ler_ivel()
     municipios, luz = _ler_municipios()
@@ -600,6 +602,7 @@ def transformar_dados(caminho_config: Path | None = None) -> dict[str, Any]:
         "linhas_inclusao_tarifaria": len(inclusao),
         "linhas_dependencia_tarifaria": len(dependencia),
         "linhas_indicadores_municipais": len(indicadores),
+        "aptidao_d2_d3": aptidao,
     }
     escrever_json(
         RAIZ_PROJETO / "site" / "dados" / "metadados" / "pacote_dados.json",

@@ -49,6 +49,16 @@ def validar_pacote(caminho_config: Path | None = None) -> dict[str, Any]:
     inclusao = _ler_csv("tarifa/inclusao_tarifaria_municipal.csv")
     dependencia = _ler_csv("tarifa/dependencia_tarifaria_municipal.csv")
     indicadores = _ler_csv("indicadores_municipais.csv")
+    aptidao_municipios = _ler_csv("aptidao/municipios.csv")
+    aptidao_territorios = pd.read_csv(
+        RAIZ_PROJETO / "dados" / "preparados" / "aptidao" / "territorios.csv",
+    )
+    cortes_aptidao_municipios = pd.read_csv(
+        RAIZ_PROJETO / "dados" / "preparados" / "aptidao" / "cortes_municipios.csv",
+    )
+    cortes_aptidao_territorios = pd.read_csv(
+        RAIZ_PROJETO / "dados" / "preparados" / "aptidao" / "cortes_territorios.csv",
+    )
     geografia = gpd.read_file(
         RAIZ_PROJETO
         / "dados"
@@ -85,6 +95,12 @@ def validar_pacote(caminho_config: Path | None = None) -> dict[str, Any]:
         if sha256_arquivo(copia) != hash_esperado:
             raise ValueError(f"A cópia importada perdeu integridade: {copia}")
 
+    for nivel in ("municipios", "territorios"):
+        fonte = configuracao["aptidao_d2_d3"][nivel]
+        arquivo = RAIZ_PROJETO / fonte["caminho"]
+        if sha256_arquivo(arquivo) != fonte["sha256"]:
+            raise ValueError(f"A fonte da matriz C5 perdeu integridade: {arquivo}")
+
     _validar_universo(municipios, esperado, "municípios", chaves=["codigo_ibge"])
     _validar_universo(ivel, esperado, "IVEL", chaves=["codigo_ibge"])
     _validar_universo(
@@ -111,6 +127,47 @@ def validar_pacote(caminho_config: Path | None = None) -> dict[str, Any]:
         "indicadores municipais",
         chaves=["codigo_ibge", "indicador_id", "periodo"],
     )
+    _validar_universo(
+        aptidao_municipios,
+        esperado,
+        "aptidão D2+D3 municipal",
+        chaves=["codigo_ibge", "mapa"],
+    )
+
+    mapas_aptidao = set(aptidao_municipios["mapa"])
+    if len(mapas_aptidao) != 6 or set(aptidao_territorios["mapa"]) != mapas_aptidao:
+        raise ValueError("As visões de aptidão não contêm os mesmos seis mapas.")
+    if len(aptidao_municipios) != esperado * len(mapas_aptidao):
+        raise ValueError("A matriz municipal de aptidão não cobre todos os mapas.")
+    if (
+        aptidao_territorios["territorio_desenvolvimento"].nunique() != 12
+        or len(aptidao_territorios) != 12 * len(mapas_aptidao)
+        or aptidao_territorios.duplicated(["territorio_desenvolvimento", "mapa"]).any()
+    ):
+        raise ValueError("A matriz territorial de aptidão não cobre os 12 territórios.")
+    for nome, tabela in {
+        "aptidão municipal": aptidao_municipios,
+        "aptidão territorial": aptidao_territorios,
+    }.items():
+        if tabela["area_alta_pct"].isna().any():
+            raise ValueError(f"Há percentuais ausentes em {nome}.")
+        if not tabela["area_alta_pct"].between(0, 100, inclusive="both").all():
+            raise ValueError(f"Há percentuais fora da escala 0–100 em {nome}.")
+        if not tabela["d2_d3"].between(0, 100, inclusive="both").all():
+            raise ValueError(f"Há valores de D2+D3 fora da escala 0–100 em {nome}.")
+    for nome, cortes in {
+        "municipais": cortes_aptidao_municipios,
+        "territoriais": cortes_aptidao_territorios,
+    }.items():
+        if set(cortes["mapa"]) != mapas_aptidao or cortes["mapa"].duplicated().any():
+            raise ValueError(f"Os cortes {nome} não têm uma linha por mapa.")
+
+    aptidao_publica = json.loads(
+        (RAIZ_PROJETO / "site" / "dados" / "aptidao" / "aptidao_d2_d3.json")
+        .read_text(encoding="utf-8"),
+    )
+    if not any(item["area_alta_pct"] == 0 for item in aptidao_publica["municipios"]):
+        raise ValueError("Os percentuais municipais de 0% não foram preservados no JSON.")
 
     if len(geografia) != esperado or geografia["codigo_ibge"].nunique() != esperado:
         raise ValueError("A geografia não contém exatamente os 224 municípios esperados.")
@@ -182,6 +239,8 @@ def validar_pacote(caminho_config: Path | None = None) -> dict[str, Any]:
             "indicadores_municipais": len(indicadores),
             "geografia": len(geografia),
             "territorios_desenvolvimento": len(territorios),
+            "aptidao_municipios": len(aptidao_municipios),
+            "aptidao_territorios": len(aptidao_territorios),
         },
         "periodos_municipais": [2023, 2024, 2025],
         "checagens": [
@@ -195,6 +254,9 @@ def validar_pacote(caminho_config: Path | None = None) -> dict[str, Any]:
             "correspondência integral com a geografia",
             "12 Territórios de Desenvolvimento com cobertura integral",
             "valores absolutos anuais de moradores com energia completos",
+            "matriz de aptidão com seis mapas e cobertura municipal e territorial",
+            "percentuais de 0% preservados na matriz de aptidão",
+            "cortes de aptidão fixos e únicos por nível geográfico e mapa",
             (
                 "hashes idênticos entre fontes e cópias importadas"
                 if fonte_externa_disponivel

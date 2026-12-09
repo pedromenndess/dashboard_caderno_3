@@ -6,9 +6,9 @@
     <meta name="description" content="Painel interativo social e elétrico do Caderno 3 do PEEPI.">
     <title>Painel Social e Elétrico do Piauí</title>
     <link rel="icon" href="recursos/logo_seplan.png" type="image/png">
-    <link rel="stylesheet" href="css/estilos.css?v=20261116-03">
+    <link rel="stylesheet" href="css/estilos.css?v=20261209-02">
     <script src="bibliotecas/plotly-4.1.1.min.js" charset="utf-8"></script>
-    <script src="js/painel.js?v=20261117-02" defer></script>
+    <script src="js/painel.js?v=20261209-02" defer></script>
   </head>
   <body>
     <header class="cabecalho">
@@ -23,7 +23,7 @@
       </div>
 
       <div class="filtros" aria-label="Filtros do painel">
-        <label class="campo campo--ano" for="filtro-ano">
+        <label id="campo-ano" class="campo campo--ano" for="filtro-ano">
           <span>Ano</span>
           <select id="filtro-ano">
             <option value="2023">2023</option>
@@ -104,6 +104,7 @@
       <button class="aba-botao" type="button" data-aba="qualidade">Qualidade</button>
       <button class="aba-botao" type="button" data-aba="tarifa">Inclusão tarifária</button>
       <button class="aba-botao aba-botao--destaque" type="button" data-aba="ivel">IVEL</button>
+      <button class="aba-botao" type="button" data-aba="aptidao">Aptidão e IVEL</button>
     </nav>
 
     <main class="conteudo">
@@ -467,6 +468,55 @@
 
         <p class="fonte">
           Fonte: IVEL (SUMER/SEPLAN), com dados da ANEEL (2025), IBGE — Censo Demográfico (2022) e Equatorial Piauí/AGRESPI (2025).
+        </p>
+      </section>
+
+      <section id="aba-aptidao" class="painel-aba" aria-labelledby="titulo-aptidao" hidden>
+        <div class="secao-titulo">
+          <div>
+            <span class="rotulo-secao">Matriz C5</span>
+            <h2 id="titulo-aptidao">Aptidão e IVEL</h2>
+          </div>
+          <span class="referencia">Cadernos 3 e 5</span>
+        </div>
+
+        <div class="controles-aptidao" aria-label="Filtros do gráfico de aptidão">
+          <label for="aptidao-nivel">
+            <span>Nível geográfico</span>
+            <select id="aptidao-nivel">
+              <option value="territorios">Territórios de Desenvolvimento</option>
+              <option value="municipios">Municípios por território</option>
+            </select>
+          </label>
+          <label for="aptidao-mapa">
+            <span>Mapa</span>
+            <select id="aptidao-mapa"></select>
+          </label>
+          <label id="campo-aptidao-territorio" for="aptidao-territorio">
+            <span>Território de Desenvolvimento</span>
+            <select id="aptidao-territorio"></select>
+          </label>
+        </div>
+
+        <div class="grade-graficos">
+          <article class="bloco-grafico">
+            <div class="bloco-grafico__titulo">
+              <h3 id="aptidao-titulo-grafico">—</h3>
+              <span id="aptidao-resumo">—</span>
+            </div>
+            <div id="grafico-aptidao" class="grafico grafico--dispersao"></div>
+            <div class="legenda-aptidao" aria-label="Quadrantes de aptidão e IVEL">
+              <span class="legenda-aptidao--atracao">Atração imediata</span>
+              <span class="legenda-aptidao--estrategica">Prioridade estratégica</span>
+              <span class="legenda-aptidao--social">Prioridade social</span>
+              <span class="legenda-aptidao--baixa">Baixa prioridade relativa</span>
+            </div>
+            <p id="aptidao-nota-cortes" class="nota-cortes"></p>
+          </article>
+        </div>
+
+        <p class="fonte">
+          Elaboração: SUMER/SEPLAN.
         </p>
       </section>
     </main>
