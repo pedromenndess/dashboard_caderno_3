@@ -1,10 +1,10 @@
 # Dashboard do Caderno 3
 
-Projeto independente para publicação interativa dos principais resultados do Caderno 3 do PEEPI.
+Projeto independente para publicação interativa de resultados dos Cadernos 3 e 5 do PEEPI.
 
 Dashboard publicado: <https://pedromenndess.github.io/dashboard_caderno_3/>
 
-O Caderno 3 é utilizado somente como origem de leitura durante importações explícitas e versionadas. Depois da importação, o dashboard opera exclusivamente com seus próprios dados.
+As fontes são usadas somente para leitura em importações explícitas, seletivas e versionadas por SHA-256. Depois da preparação, o navegador consome apenas os arquivos publicáveis em `site/dados`.
 
 ## Organização
 
@@ -16,7 +16,7 @@ dashboard_caderno_3/
 │   ├── origem/      cópias selecionadas do Caderno 3
 │   └── preparados/  tabelas próprias do dashboard
 ├── site/            arquivos utilizados pelo navegador
-├── testes/          verificações automatizadas
+├── testes/          verificações essenciais consolidadas
 ├── .venv/           ambiente virtual local
 ├── executar.py      comando principal
 └── requirements.txt dependências Python

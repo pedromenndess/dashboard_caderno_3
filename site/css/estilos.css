@@ -54,34 +54,60 @@ select {
 }
 
 .cabecalho {
-  background: linear-gradient(122deg, var(--azul-900) 0%, var(--azul-700) 72%, #2d78aa 100%);
+  background: #1d5db9;
   color: var(--branco);
-  padding: 14px clamp(20px, 4vw, 64px) 16px;
+  padding: 0 clamp(20px, 4vw, 64px) 14px;
 }
 
 .cabecalho__linha {
   align-items: center;
-  display: flex;
-  gap: 28px;
-  justify-content: space-between;
-  margin: 0 auto 14px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(150px, 0.65fr) minmax(420px, 2fr) minmax(150px, 0.65fr);
+  margin: 0 auto;
   max-width: 1500px;
+  min-height: 76px;
+}
+
+.cabecalho__contexto strong,
+.cabecalho__contexto span {
+  display: block;
+}
+
+.cabecalho__contexto strong {
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.cabecalho__contexto span {
+  color: #d7e6fa;
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+.titulo-principal {
+  text-align: center;
 }
 
 .titulo-principal__selo {
-  color: #bcd8ed;
+  color: #d7e6fa;
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.13em;
-  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
   text-transform: uppercase;
 }
 
 .titulo-principal h1 {
-  font-size: clamp(1.55rem, 2.5vw, 2.2rem);
-  line-height: 1.05;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
   margin: 0;
+  text-transform: uppercase;
 }
 
 .titulo-principal p {
@@ -92,19 +118,17 @@ select {
 
 .marca-oficial {
   align-items: center;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 10px;
   display: flex;
-  flex: 0 0 auto;
-  min-height: 58px;
-  padding: 8px 13px;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .marca-oficial img {
   display: block;
-  height: auto;
-  max-width: min(310px, 27vw);
-  width: 100%;
+  height: 54px;
+  max-width: 145px;
+  object-fit: contain;
+  width: auto;
 }
 
 .filtros {
@@ -746,14 +770,15 @@ select {
 .legenda-aptidao span {
   border-radius: 5px;
   color: #40556a;
-  font-size: 0.72rem;
-  padding: 4px 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 6px 10px;
 }
 
 .legenda-aptidao--atracao { background: #dfeee3; }
 .legenda-aptidao--estrategica { background: #fff0cf; }
-.legenda-aptidao--social { background: #f4dfda; }
-.legenda-aptidao--baixa { background: #e6ebf0; }
+.legenda-aptidao--social { background: #f6dddd; }
+.legenda-aptidao--baixa { background: #dceaf7; }
 
 .controles-ivel {
   align-items: center;
@@ -1095,16 +1120,22 @@ select {
 
 @media (max-width: 720px) {
   .cabecalho__linha {
-    align-items: flex-start;
-    flex-direction: column;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 72px;
   }
 
-  .marca-oficial {
-    width: 100%;
+  .cabecalho__contexto {
+    display: none;
+  }
+
+  .titulo-principal {
+    text-align: left;
   }
 
   .marca-oficial img {
-    max-width: 420px;
+    height: 44px;
+    max-width: 112px;
   }
 
   .filtros,

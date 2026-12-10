@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSAO_FRONTEND = "20261209-02";
+const VERSAO_FRONTEND = "20261210-01";
 
 const CORES = {
   azul: "#366091",
@@ -663,6 +663,40 @@ function numero(valor, casas = 0) {
     minimumFractionDigits: casas,
     maximumFractionDigits: casas,
   }).format(Number(valor));
+}
+
+function quebrarRotulo(valor, limite = 22) {
+  const linhas = [];
+  let atual = "";
+  String(valor).split(" ").forEach((palavra) => {
+    const candidato = atual ? `${atual} ${palavra}` : palavra;
+    if (atual && candidato.length > limite) {
+      linhas.push(atual);
+      atual = palavra;
+    } else {
+      atual = candidato;
+    }
+  });
+  if (atual) linhas.push(atual);
+  return linhas.join("<br>");
+}
+
+function criarAnotacaoTerritorio(item, indice) {
+  const deslocamentos = [-64, -32, 0, 32, 64];
+  return {
+    x: Number(item.d2_d3),
+    y: Number(item.area_alta_pct),
+    text: quebrarRotulo(item.territorio_desenvolvimento),
+    showarrow: true,
+    arrowhead: 0,
+    arrowcolor: "#8aa0b2",
+    arrowwidth: 0.8,
+    ax: deslocamentos[indice % deslocamentos.length],
+    ay: -34 - (indice % 3) * 20,
+    bgcolor: "rgba(255,255,255,0.82)",
+    borderpad: 2,
+    font: { color: CORES.texto, size: 10 },
+  };
 }
 
 function percentual(valor, casas = 1) {
@@ -1419,35 +1453,54 @@ function renderizarAptidao() {
   const minimoX = Math.max(0, Math.floor((Math.min(...valoresX) - 4) / 4) * 4);
   const maximoX = Math.min(100, Math.ceil((Math.max(...valoresX) + 4) / 4) * 4);
   const maximoY = Math.max(6, Math.ceil(Math.max(...valoresY) / 6) * 6);
+  const minimoY = -Math.max(3, maximoY * 0.16);
+  const anotacoesTerritorios = municipais
+    ? []
+    : [...registros]
+      .sort((a, b) => Number(a.d2_d3) - Number(b.d2_d3))
+      .map(criarAnotacaoTerritorio);
 
   Plotly.react(
     "grafico-aptidao",
     traces,
     layoutBase({
-      margin: { l: 66, r: 28, t: 30, b: 58 },
+      margin: { l: 82, r: 34, t: 54, b: 72 },
       showlegend: false,
       xaxis: {
         ...eixoBasico("IVEL"),
+        title: { text: "IVEL", font: { size: 16 }, standoff: 12 },
         showgrid: true,
         gridcolor: "#e7edf2",
         range: [minimoX, maximoX],
+        tickfont: { size: 12 },
       },
       yaxis: {
         ...eixoBasico("Aptidão (%)"),
+        title: { text: "Aptidão (%)", font: { size: 16 }, standoff: 12 },
         showgrid: true,
         gridcolor: "#e7edf2",
-        range: [-maximoY * 0.035, maximoY],
+        range: [minimoY, maximoY],
         ticksuffix: "%",
+        tickfont: { size: 12 },
       },
       shapes: [
         {
           type: "rect",
           x0: minimoX,
           x1: Number(corte.corte_d2_d3),
-          y0: 0,
-          y1: 1,
-          yref: "paper",
+          y0: Number(corte.corte_area_alta_pct),
+          y1: maximoY,
           fillcolor: "#dfeee3",
+          line: { width: 0 },
+          layer: "below",
+        },
+        {
+          type: "rect",
+          x0: minimoX,
+          x1: Number(corte.corte_d2_d3),
+          y0: minimoY,
+          y1: Number(corte.corte_area_alta_pct),
+          fillcolor: "#dceaf7",
           line: { width: 0 },
           layer: "below",
         },
@@ -1455,10 +1508,19 @@ function renderizarAptidao() {
           type: "rect",
           x0: Number(corte.corte_d2_d3),
           x1: maximoX,
-          y0: 0,
-          y1: 1,
-          yref: "paper",
+          y0: Number(corte.corte_area_alta_pct),
+          y1: maximoY,
           fillcolor: "#fff0cf",
+          line: { width: 0 },
+          layer: "below",
+        },
+        {
+          type: "rect",
+          x0: Number(corte.corte_d2_d3),
+          x1: maximoX,
+          y0: minimoY,
+          y1: Number(corte.corte_area_alta_pct),
+          fillcolor: "#f6dddd",
           line: { width: 0 },
           layer: "below",
         },
@@ -1482,6 +1544,7 @@ function renderizarAptidao() {
         },
       ],
       annotations: [
+        ...anotacoesTerritorios,
         {
           x: Number(corte.corte_d2_d3),
           y: 1.04,

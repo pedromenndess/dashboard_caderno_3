@@ -3,22 +3,26 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Painel interativo social e elétrico do Caderno 3 do PEEPI.">
-    <title>Painel Social e Elétrico do Piauí</title>
-    <link rel="icon" href="recursos/logo_seplan.png" type="image/png">
-    <link rel="stylesheet" href="css/estilos.css?v=20261209-02">
+    <meta name="description" content="Painel interativo social, elétrico e territorial do PEEPI.">
+    <title>PEEPI — Mapa Eletroenergético do Piauí</title>
+    <link rel="icon" href="recursos/logo-sumer-white.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/estilos.css?v=20261210-02">
     <script src="bibliotecas/plotly-4.1.1.min.js" charset="utf-8"></script>
-    <script src="js/painel.js?v=20261209-02" defer></script>
+    <script src="js/painel.js?v=20261210-01" defer></script>
   </head>
   <body>
     <header class="cabecalho">
       <div class="cabecalho__linha">
+        <div class="cabecalho__contexto" aria-label="Planejamento Energético Estadual do Piauí">
+          <strong>PEEPI</strong>
+          <span>Cadernos 3 e 5</span>
+        </div>
         <div class="titulo-principal">
           <span class="titulo-principal__selo">Planejamento Energético Estadual do Piauí</span>
           <h1>Painel Social e Elétrico do Piauí</h1>
         </div>
         <div class="marca-oficial">
-          <img src="recursos/logo_seplan.png" alt="Secretaria do Planejamento e Governo do Piauí">
+          <img src="recursos/logo-sumer-white.svg" alt="Superintendência de Mineração e Energias Renováveis">
         </div>
       </div>
 
@@ -508,8 +512,8 @@
             <div class="legenda-aptidao" aria-label="Quadrantes de aptidão e IVEL">
               <span class="legenda-aptidao--atracao">Atração imediata</span>
               <span class="legenda-aptidao--estrategica">Prioridade estratégica</span>
-              <span class="legenda-aptidao--social">Prioridade social</span>
               <span class="legenda-aptidao--baixa">Baixa prioridade relativa</span>
+              <span class="legenda-aptidao--social">Prioridade social</span>
             </div>
             <p id="aptidao-nota-cortes" class="nota-cortes"></p>
           </article>
