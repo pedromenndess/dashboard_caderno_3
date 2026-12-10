@@ -15,10 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publicar:
-    environment:
-      name: github-pages
-      url: ${{ steps.publicacao.outputs.page_url }}
+  preparar:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
@@ -32,6 +29,13 @@ jobs:
         with:
           path: site
 
+  publicar:
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    needs: preparar
+    runs-on: ubuntu-latest
+    steps:
       - name: Publicar
         id: publicacao
         uses: actions/deploy-pages@v4
