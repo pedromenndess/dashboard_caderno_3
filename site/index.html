@@ -6,9 +6,9 @@
     <meta name="description" content="Painel interativo social, elétrico e territorial do PEEPI.">
     <title>PEEPI — Mapa Eletroenergético do Piauí</title>
     <link rel="icon" href="recursos/logo-sumer-white.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/estilos.css?v=20261210-02">
+    <link rel="stylesheet" href="css/estilos.css?v=20261211-03">
     <script src="bibliotecas/plotly-4.1.1.min.js" charset="utf-8"></script>
-    <script src="js/painel.js?v=20261210-01" defer></script>
+    <script src="js/painel.js?v=20261211-03" defer></script>
   </head>
   <body>
     <header class="cabecalho">
@@ -407,6 +407,7 @@
               <div class="ivel-nota">
                 <strong id="ivel-valor">—</strong>
                 <span id="ivel-classe">—</span>
+                <span id="ivel-sinal" class="sinal-ivel sinal-ivel--neutro">Referência estadual</span>
               </div>
             </div>
             <div id="grafico-radar-ivel" class="grafico grafico--radar"></div>
@@ -445,7 +446,10 @@
           <article class="bloco-grafico bloco-grafico--mapa">
             <div class="bloco-grafico__titulo">
               <h3>Distribuição municipal do IVEL</h3>
-              <span id="ivel-mapa-instrucao">Selecione um município</span>
+              <div class="mapa-ivel__acoes">
+                <span id="ivel-mapa-instrucao">Selecione um município</span>
+                <button id="limpar-foco-ivel" class="botao-mapa-completo" type="button" hidden>Ver todos os municípios</button>
+              </div>
             </div>
             <div class="legenda-ivel" aria-label="Classificação do IVEL">
               <span><i class="legenda-ivel__cor legenda-ivel__cor--muito-baixa"></i>Muito baixa</span>

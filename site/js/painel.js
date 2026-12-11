@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSAO_FRONTEND = "20261210-01";
+const VERSAO_FRONTEND = "20261211-03";
 
 const CORES = {
   azul: "#366091",
@@ -360,6 +360,12 @@ function configurarEventos() {
     atualizarControlesIvel();
     renderizarIvel();
   });
+
+  document.getElementById("limpar-foco-ivel").addEventListener("click", () => {
+    estado.territorioSelecionado = null;
+    atualizarCampoTerritorio();
+    selecionarMunicipio(null);
+  });
 }
 
 function ativarAba(nome) {
@@ -551,6 +557,10 @@ function atualizarCampoTerritorio() {
 }
 
 function selecionarMunicipio(codigo) {
+  if (estado.aba === "ivel" && !estado.comparacaoAtiva
+    && codigo && codigo === estado.codigoMunicipio) {
+    codigo = null;
+  }
   if (codigo && !dados.municipiosPorCodigo.has(codigo)) return;
   const municipio = dados.municipiosPorCodigo.get(codigo);
   if (codigo && estado.territorioSelecionado
@@ -1257,6 +1267,22 @@ function renderizarIvel() {
   document.getElementById("ivel-classe").textContent = todos
     ? "Vulnerabilidade elétrica média municipal"
     : `Vulnerabilidade elétrica ${registro.classificacao_ivel.toLocaleLowerCase("pt-BR")}`;
+  const classeIvel = todos ? "" : normalizarBusca(registro.classificacao_ivel);
+  const situacaoFavoravel = ["baixa", "muito baixa"].includes(classeIvel);
+  const sinalIvel = document.getElementById("ivel-sinal");
+  const sinal = todos
+    ? { texto: "Referência estadual", classe: "neutro" }
+    : situacaoFavoravel
+      ? { texto: "Situação favorável", classe: "favoravel" }
+      : classeIvel === "media"
+        ? { texto: "Atenção intermediária", classe: "atencao" }
+        : { texto: "Maior vulnerabilidade", classe: "critico" };
+  sinalIvel.textContent = sinal.texto;
+  sinalIvel.className = `sinal-ivel sinal-ivel--${sinal.classe}`;
+  document.querySelector(".perfil-ivel").classList.toggle(
+    "perfil-ivel--favoravel",
+    situacaoFavoravel,
+  );
   document.getElementById("ivel-qualidade").textContent = numero(registro.qualidade_servico, 2);
   document.getElementById("ivel-renda").textContent = numero(registro.insuficiencia_renda, 2);
   document.getElementById("ivel-dependencia").textContent = numero(
@@ -1341,6 +1367,14 @@ function renderizarIvel() {
       .filter((item) => item.territorio_desenvolvimento === estado.territorioSelecionado)
       .map((item) => item.codigo_ibge))
     : null;
+  const codigoFocoMapa = estado.comparacaoAtiva ? null : estado.codigoMunicipio;
+  const codigosMapa = codigoFocoMapa ? new Set([codigoFocoMapa]) : codigosTerritorio;
+  document.getElementById("ivel-mapa-instrucao").textContent = codigoFocoMapa
+    ? `${municipio.municipio} selecionado · clique em outro município para trocar`
+    : estado.comparacaoAtiva
+      ? `${estado.municipiosComparacao.length}/3 municípios selecionados · clique no mapa para incluir`
+      : "Selecione um município";
+  document.getElementById("limpar-foco-ivel").hidden = !codigoFocoMapa;
   criarMapaCoropletico({
     id: "mapa-ivel",
     registros: dados.ivel,
@@ -1358,7 +1392,10 @@ function renderizarIvel() {
     campoClasse: "classificacao_ivel",
     rotuloClasse: "Vulnerabilidade elétrica",
     exibirTerritorios: estado.territoriosAtivos,
-    codigosDestacados: codigosTerritorio,
+    codigosDestacados: codigosMapa,
+    codigosSelecionados: estado.comparacaoAtiva ? estado.municipiosComparacao : [],
+    codigoFoco: codigoFocoMapa,
+    corDestaque: situacaoFavoravel ? "#15803d" : CORES.azulEscuro,
     coresClasses: {
       "Muito baixa": "#fff7bc",
       Baixa: "#fec44f",
@@ -1622,6 +1659,9 @@ function criarMapaCoropletico({
   rotuloClasse = null,
   exibirTerritorios = false,
   codigosDestacados = null,
+  codigosSelecionados = [],
+  codigoFoco = null,
+  corDestaque = CORES.azulEscuro,
 }) {
   const classes = coresClasses ? Object.keys(coresClasses) : [];
   const valores = coresClasses
@@ -1654,7 +1694,12 @@ function criarMapaCoropletico({
     colorscale: escalaMapa,
     reversescale: reversa,
     showscale: !coresClasses,
-    marker: { line: { color: "#ffffff", width: 0.55 } },
+    marker: {
+      line: {
+        color: codigoFoco ? corDestaque : "#ffffff",
+        width: codigoFoco ? 2.8 : 0.55,
+      },
+    },
     colorbar: {
       title: { text: unidade, side: "top" },
       thickness: 12,
@@ -1678,13 +1723,40 @@ function criarMapaCoropletico({
       featureidkey: "properties.codigo_ibge",
       locations: registros.map((item) => item.codigo_ibge),
       z: registros.map(() => 0),
+      text: codigoFoco ? textos : undefined,
       colorscale: [[0, "#d6dee5"], [1, "#d6dee5"]],
       showscale: false,
       marker: { line: { color: "#ffffff", width: 0.45 } },
-      opacity: 0.28,
-      hoverinfo: "skip",
+      opacity: codigoFoco ? 0.42 : 0.28,
+      hoverinfo: codigoFoco ? undefined : "skip",
+      hovertemplate: codigoFoco
+        ? "%{text}<br><i>Clique para selecionar</i><extra></extra>"
+        : undefined,
     });
   }
+
+  const coresSelecao = [CORES.azul, CORES.vermelho, CORES.verde];
+  codigosSelecionados.forEach((codigo, indiceSelecao) => {
+    const indiceRegistro = registros.findIndex((item) => item.codigo_ibge === codigo);
+    if (indiceRegistro < 0) return;
+    traces.push({
+      type: "choropleth",
+      geojson: dados.geografia,
+      featureidkey: "properties.codigo_ibge",
+      locations: [codigo],
+      z: [valores[indiceRegistro]],
+      zmin: coresClasses ? 0 : undefined,
+      zmax: coresClasses ? classes.length - 1 : undefined,
+      text: [textos[indiceRegistro]],
+      colorscale: escalaMapa,
+      reversescale: reversa,
+      showscale: false,
+      marker: {
+        line: { color: coresSelecao[indiceSelecao] ?? CORES.azulEscuro, width: 3.2 },
+      },
+      hovertemplate: "%{text}<extra></extra>",
+    });
+  });
 
   if (exibirTerritorios && dados.territorios) {
     const limites = extrairLinhasGeojson(dados.territorios);
